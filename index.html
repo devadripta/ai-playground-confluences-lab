@@ -85,6 +85,24 @@ input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--ink
 .ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 30px;margin-top:20px}
 .ideas h3{margin-bottom:6px}
 .ideas p{color:var(--soft)}
+.maths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.mcard{background:var(--panel);border-radius:14px;padding:16px 18px;min-width:0}
+.mcard h3{font-size:17px;margin-bottom:10px}
+.mcard h3 .k{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--yel);color:var(--yel-ink);font-size:14px;margin-right:8px}
+.eq{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:23px;text-align:center;padding:14px 10px;background:#fff;border-radius:10px;border:1px solid var(--line);line-height:1.5;color:var(--ink)}
+.eq sub,.eq sup{font-size:.62em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span{font-size:.82em;line-height:1.35;padding:0 4px}
+.frac sup{font-size:.8em}.frac sup sub{font-size:.75em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor}
+.where{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:5px;font-size:15px;color:var(--soft);font-weight:500}
+.where li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:10px;align-items:baseline}
+.where b{color:var(--ink);font-family:"Cambria Math","Times New Roman",serif;font-size:17px;font-weight:700}
+.mcard p{color:var(--soft);margin-top:10px;font-size:15px;font-weight:500;line-height:1.55}
+.mcard p.live{color:var(--ink);font-weight:700;background:var(--yel);border-radius:8px;padding:6px 10px}
+@media(max-width:900px){.maths{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.eq{font-size:19px;padding:12px 6px}.where li{grid-template-columns:4.2em minmax(0,1fr)}}
+.eq .nb{white-space:nowrap}
 table{border-collapse:collapse;width:100%;margin-top:16px;font-size:16px}
 th,td{text-align:start;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;color:var(--slate)}
@@ -276,6 +294,27 @@ body{font-weight:500;line-height:1.6}
       </div>
     </div>
   </div>
+  <div class="more"><h2>The maths behind it</h2>
+    <p class="lead">You do not need this to use the lab. It is what the computer is quietly doing on every round.</p>
+    <div class="maths">
+      <div class="mcard"><h3><span class="k">1</span>One neuron: weigh, add, squash</h3>
+        <div class="eq"><i>a</i> = tanh( <i>w</i><sub>1</sub><i>x</i><sub>1</sub> + <i>w</i><sub>2</sub><i>x</i><sub>2</sub> + <i>b</i> )</div>
+        <ul class="where"><li><b>x₁, x₂</b><span>the dot's position across and up</span></li><li><b>w₁, w₂</b><span>weights: how much each input matters</span></li><li><b>b</b><span>bias: a starting nudge</span></li><li><b>tanh</b><span>squashes the sum to between −1 and 1</span></li></ul>
+        <p>Without the squash, stacking layers would still give one straight line. The squash is what lets the network bend.</p></div>
+      <div class="mcard"><h3><span class="k">2</span>Scores become chances</h3>
+        <div class="eq"><i>p</i><sub><i>k</i></sub> = <span class="frac"><span>e<sup><i>s</i><sub>k</sub></sup></span><span>Σ<sub><i>j</i></sub> e<sup><i>s</i><sub>j</sub></sup></span></span></div>
+        <ul class="where"><li><b>s<sub>k</sub></b><span>the network's score for colour <i>k</i></span></li><li><b>p<sub>k</sub></b><span>its chance for colour <i>k</i>; all chances add up to 1</span></li></ul>
+        <p>This is called softmax. The shading on the board is the colour with the biggest chance.</p></div>
+      <div class="mcard"><h3><span class="k">3</span>The wrongness score (loss)</h3>
+        <div class="eq"><i>L</i> = − <span class="frac"><span>1</span><span><i>N</i></span></span> Σ<sub><i>i</i></sub> log <i>p</i><sub>correct colour of dot <i>i</i></sub></div>
+        <ul class="where"><li><b>N</b><span>number of dots</span></li><li><b>p<sub>correct</sub></b><span>the chance it gave to the right answer</span></li></ul>
+        <p>Sure and right: the log is near 0, so little loss. Sure and wrong: the loss shoots up. This is cross-entropy, the number shown above as the wrongness score.</p></div>
+      <div class="mcard"><h3><span class="k">4</span>Learning: a small step downhill</h3>
+        <div class="eq"><i>w</i> ← <i>w</i> − <i>η</i> · <span class="frac"><span>∂<i>L</i></span><span>∂<i>w</i></span></span></div>
+        <ul class="where"><li><b>∂L/∂w</b><span>slope: does raising this weight raise the loss?</span></li><li><b>η</b><span>learning speed (the slider)</span></li></ul>
+        <p>Every weight moves a little in the direction that lowers the loss. Repeat thousands of times: that is training, called gradient descent.</p></div>
+    </div>
+  </div>
   <div class="more"><h2>Try this</h2><ol class="tries" id="nnTries"></ol></div>
   <div class="more"><h2>What is going on</h2>
     <div class="ideas">
@@ -329,6 +368,25 @@ body{font-weight:500;line-height:1.6}
     <p class="lead">Start at the top. Answer each question with yes or no and follow that branch down until you reach a coloured box: that is the tree's guess. The box numbers match the numbered areas on the chart above.</p>
     <div class="treewrap"><svg id="trSvg" role="img" aria-label="Decision tree diagram"></svg></div>
   </div>
+  <div class="more"><h2>The maths behind it</h2>
+    <p class="lead">How does the tree pick its questions? It tries every possible cut and keeps the one that leaves the boxes the least mixed.</p>
+    <div class="maths">
+      <div class="mcard"><h3><span class="k">1</span>How mixed is a box? (Gini impurity)</h3>
+        <div class="eq"><i>G</i> = 1 − <i>p</i><sub>pass</sub><sup>2</sup> − <i>p</i><sub>fail</sub><sup>2</sup></div>
+        <ul class="where"><li><b>p<sub>pass</sub></b><span>share of students in the box who passed</span></li><li><b>p<sub>fail</sub></b><span>share who failed</span></li></ul>
+        <p>All pass or all fail: <i>G</i> = 0, a pure box. Half and half: <i>G</i> = 0.5, as mixed as it gets.</p></div>
+      <div class="mcard"><h3><span class="k">2</span>Score a question</h3>
+        <div class="eq">score = <span class="frac"><span><i>n</i><sub>yes</sub></span><span><i>n</i></span></span><i>G</i><sub>yes</sub> + <span class="frac"><span><i>n</i><sub>no</sub></span><span><i>n</i></span></span><i>G</i><sub>no</sub></div>
+        <ul class="where"><li><b>n<sub>yes</sub>, n<sub>no</sub></b><span>students sent down each branch</span></li><li><b>G<sub>yes</sub>, G<sub>no</sub></b><span>how mixed each branch is</span></li></ul>
+        <p>For a question like "studied more than 4.5 h?", it tries every cut point on every column and keeps the lowest score.</p></div>
+      <div class="mcard"><h3><span class="k">3</span>Repeat inside each branch</h3>
+        <div class="eq">stop when depth = limit &nbsp;or&nbsp; <i>G</i> = 0</div>
+        <p>Each branch asks its own best question, and so on down. The depth slider is the limit. With no limit the tree keeps cutting until every box is pure, even around one odd student.</p></div>
+      <div class="mcard"><h3><span class="k">4</span>Make a guess</h3>
+        <div class="eq">guess = the most common result in the box</div>
+        <p>A new student follows the yes/no answers to a box and gets that box's majority. Random Forest and XGBoost add up the votes of many such trees.</p></div>
+    </div>
+  </div>
   <div class="more"><h2>Try this</h2><ol class="tries">
     <li><span class="n">1</span><div><h3>One question</h3><p>Set the depth to <b>1</b>. Which single question did it pick? Is it the one you would ask?</p></div></li>
     <li><span class="n">2</span><div><h3>Add questions</h3><p>Raise the depth to 3 or 4. Watch the chart split into more boxes and more students land in the right box.</p></div></li>
@@ -367,6 +425,28 @@ body{font-weight:500;line-height:1.6}
         <label class="sl">Size of a flat <output id="oAsk">1,000 sq ft</output><input type="range" id="rgAsk" min="400" max="2200" step="50" value="1000"></label></div>
     </div>
   </div>
+  <div class="more"><h2>The maths behind it</h2>
+    <p class="lead">This is linear regression. The numbers in yellow follow the line on the chart as you move the sliders or train.</p>
+    <div class="maths">
+      <div class="mcard"><h3><span class="k">1</span>The model: a straight line</h3>
+        <div class="eq"><i>ŷ</i> = <i>w</i> · <i>x</i> + <i>b</i></div>
+        <ul class="where"><li><b>x</b><span>size of the flat</span></li><li><b>ŷ</b><span>the predicted price ("y-hat")</span></li><li><b>w</b><span>slope: price for every extra sq ft</span></li><li><b>b</b><span>starting price</span></li></ul>
+        <p class="live" id="rgEqLive">–</p></div>
+      <div class="mcard"><h3><span class="k">2</span>The miss for one flat</h3>
+        <div class="eq"><i>e</i><sub><i>i</i></sub> = <i>ŷ</i><sub><i>i</i></sub> − <i>y</i><sub><i>i</i></sub></div>
+        <ul class="where"><li><b>y<sub>i</sub></b><span>the real price of flat <i>i</i></span></li><li><b>e<sub>i</sub></b><span>how far off the line is: the red line on the chart</span></li></ul>
+        <p>Positive means the line guessed too high, negative too low.</p></div>
+      <div class="mcard"><h3><span class="k">3</span>The loss: average squared miss</h3>
+        <div class="eq"><i>L</i> = <span class="frac"><span>1</span><span><i>N</i></span></span> Σ<sub><i>i</i></sub> ( <i>ŷ</i><sub><i>i</i></sub> − <i>y</i><sub><i>i</i></sub> )<sup>2</sup></div>
+        <ul class="where"><li><b>N</b><span>number of flats</span></li></ul>
+        <p>Squaring makes every miss positive and punishes big misses much more than small ones. That is why one mansion can tilt the whole line. This is the mean squared error (MSE).</p>
+        <p class="live" id="rgMseLive">–</p></div>
+      <div class="mcard"><h3><span class="k">4</span>Train: nudge w and b downhill</h3>
+        <div class="eq"><span class="nb"><i>w</i> ← <i>w</i> − <i>η</i> · <span class="frac"><span>2</span><span><i>N</i></span></span>Σ<sub><i>i</i></sub> <i>e</i><sub><i>i</i></sub><i>x</i><sub><i>i</i></sub></span> &nbsp;&nbsp; <span class="nb"><i>b</i> ← <i>b</i> − <i>η</i> · <span class="frac"><span>2</span><span><i>N</i></span></span>Σ<sub><i>i</i></sub> <i>e</i><sub><i>i</i></sub></span></div>
+        <ul class="where"><li><b>η</b><span>step size (learning rate)</span></li></ul>
+        <p>If the line mostly guesses too high, the sums are positive and w and b go down, and the other way round. Each press of Train repeats this until the loss stops shrinking: gradient descent.</p></div>
+    </div>
+  </div>
   <div class="more"><h2>Try this</h2><ol class="tries">
     <li><span class="n">1</span><div><h3>Beat the computer</h3><p>Move the sliders until the average miss is as small as you can get it. Write down your number, then press <b>Train</b>.</p></div></li>
     <li><span class="n">2</span><div><h3>One mansion</h3><p>Click high up on the right to add one very expensive flat. Train again and see how one odd example tilts the whole line.</p></div></li>
@@ -401,6 +481,25 @@ body{font-weight:500;line-height:1.6}
         <button type="button" id="kmNew">New dots</button>
       </div><p class="cap">Click the board to add more dots.</p></div>
       <div class="group"><h3>Where people use this</h3><p>Grouping customers who shop alike, news stories on the same topic, or students who struggle with the same questions. No labels needed.</p></div>
+    </div>
+  </div>
+  <div class="more"><h2>The maths behind it</h2>
+    <p class="lead">K-means repeats two simple steps, assign then move, and each step can only make the total spread smaller.</p>
+    <div class="maths">
+      <div class="mcard"><h3><span class="k">1</span>Distance between a dot and a centre</h3>
+        <div class="eq"><i>d</i>(<i>x</i>, <i>c</i>) = √( (<i>x</i><sub>1</sub> − <i>c</i><sub>1</sub>)<sup>2</sup> + (<i>x</i><sub>2</sub> − <i>c</i><sub>2</sub>)<sup>2</sup> )</div>
+        <ul class="where"><li><b>x</b><span>a dot, with position (x₁, x₂)</span></li><li><b>c</b><span>a centre</span></li></ul>
+        <p>Ordinary straight-line distance, the same as measuring with a ruler.</p></div>
+      <div class="mcard"><h3><span class="k">2</span>Step A: join the nearest centre</h3>
+        <div class="eq">group(<i>x</i>) = the <i>k</i> with the smallest <i>d</i>(<i>x</i>, <i>c</i><sub><i>k</i></sub>)</div>
+        <p>Every dot looks at all the centres and takes the colour of the closest one.</p></div>
+      <div class="mcard"><h3><span class="k">3</span>Step B: move each centre to the middle</h3>
+        <div class="eq"><i>c</i><sub><i>k</i></sub> = <span class="frac"><span>1</span><span><i>n</i><sub><i>k</i></sub></span></span> Σ<sub><i>x</i> in group <i>k</i></sub> <i>x</i></div>
+        <ul class="where"><li><b>n<sub>k</sub></b><span>number of dots in group <i>k</i></span></li></ul>
+        <p>The new centre is the average position of its dots. This average is the "mean" in k-means.</p></div>
+      <div class="mcard"><h3><span class="k">4</span>What it is trying to shrink</h3>
+        <div class="eq"><i>J</i> = Σ<sub><i>i</i></sub> <i>d</i>( <i>x</i><sub><i>i</i></sub>, centre of its group )<sup>2</sup></div>
+        <p>The total squared spread. Steps A and B each lower <i>J</i> or leave it the same, so the dots stop changing group after a few rounds. It may settle on a poor answer, which is why the starting centres matter.</p></div>
     </div>
   </div>
   <div class="more"><h2>Try this</h2><ol class="tries">
@@ -442,6 +541,24 @@ body{font-weight:500;line-height:1.6}
     <div class="archwrap"><canvas id="cnPipe" aria-label="Your drawing passing through every layer of the CNN"></canvas></div>
     <p class="cap">Draw on the grid above and this updates. Each filter makes its own map; pooling keeps the strongest spot in every 2 by 2 square; flatten lines all the numbers up; the last layer scores each kind of picture and the biggest score is the guess. Here the last layer simply compares your drawing's patterns with the six example pictures. A real CNN learns that step, and its filters, from thousands of labelled pictures.</p>
   </div>
+  <div class="more"><h2>The maths behind it</h2>
+    <p class="lead">Every layer in the diagram above is one small, simple calculation repeated over the whole picture.</p>
+    <div class="maths">
+      <div class="mcard"><h3><span class="k">1</span>Convolution: slide, multiply, add</h3>
+        <div class="eq">out(<i>r</i>, <i>c</i>) = Σ<sub><i>u</i>,<i>v</i></sub> <i>K</i>(<i>u</i>, <i>v</i>) · <i>I</i>(<i>r</i>+<i>u</i>, <i>c</i>+<i>v</i>)</div>
+        <ul class="where"><li><b>I</b><span>the picture: 1 for ink, 0 for blank</span></li><li><b>K</b><span>the filter's 9 numbers (the 3 by 3 grid above)</span></li><li><b>out</b><span>the brightness at one spot of the map</span></li></ul>
+        <p>Lay the filter on a 3 by 3 patch, multiply square by square, add the 9 products. A big total means the patch looks like the filter's pattern.</p></div>
+      <div class="mcard"><h3><span class="k">2</span>Keep only the matches (ReLU)</h3>
+        <div class="eq">ReLU(<i>z</i>) = max(0, <i>z</i>)</div>
+        <p>Negative totals ("looks like the opposite") become 0, positive ones are kept. That is why the maps light up only where the pattern matches.</p></div>
+      <div class="mcard"><h3><span class="k">3</span>Shrink: max pooling</h3>
+        <div class="eq">pool = max of each 2 × 2 square</div>
+        <p>A 16 by 16 map becomes 8 by 8. It keeps the strongest match in each area and forgets its exact position, so a shape shifted by one square is still recognised.</p></div>
+      <div class="mcard"><h3><span class="k">4</span>Decide: scores, chances, loss</h3>
+        <div class="eq"><span class="nb"><i>s</i> = <i>W</i> · flatten(maps) + <i>b</i></span><br><span class="nb">→ softmax → <i>L</i> = − log <i>p</i><sub>correct</sub></span></div>
+        <p>All pooled numbers in one line, weighed into one score per kind of picture. Training then uses the same loss and gradient descent as the neural network lab, and adjusts the filter numbers too.</p></div>
+    </div>
+  </div>
   <div class="more"><h2>Try this</h2><ol class="tries">
     <li><span class="n">1</span><div><h3>Edges</h3><p>Pick the letter <b>L</b>. The upright-edges filter lights up the tall stroke; the flat-edges filter lights up the bottom bar.</p></div></li>
     <li><span class="n">2</span><div><h3>Your own filter</h3><p>Change the 9 numbers to find a corner or a dot. A real CNN learns these numbers by itself during training.</p></div></li>
@@ -474,6 +591,23 @@ body{font-weight:500;line-height:1.6}
         <p class="cap">Real LLMs look back at thousands of words at once.</p></div>
       <div class="group"><h3>What it learns from</h3><textarea id="wdText" aria-label="Training text"></textarea>
         <p class="cap" id="wdInfo"></p></div>
+    </div>
+  </div>
+  <div class="more"><h2>The maths behind it</h2>
+    <p class="lead">Writing is one probability question asked again and again: given the words so far, how likely is each next word?</p>
+    <div class="maths">
+      <div class="mcard"><h3><span class="k">1</span>This tiny model: counting</h3>
+        <div class="eq"><i>P</i>( next = <i>w</i> | last words ) = <span class="frac"><span>count( last words, then <i>w</i> )</span><span>count( last words )</span></span></div>
+        <p>If "the beach" appears 4 times in the text and is followed by "was" 3 times, then P(was) = 3/4. These are the bars you see.</p></div>
+      <div class="mcard"><h3><span class="k">2</span>Pick the next word</h3>
+        <div class="eq" style="line-height:1.6">likeliest: the <i>w</i> with the biggest <i>P</i><br>by chance: draw <i>w</i> with chance <i>P</i>(<i>w</i>)</div>
+        <p>Add the word to the sentence and ask again. Chat apps usually draw by chance, and a setting called temperature controls how adventurous the draw is.</p></div>
+      <div class="mcard"><h3><span class="k">3</span>A real LLM: scores instead of counts</h3>
+        <div class="eq"><i>P</i>( <i>w</i> ) = softmax( Transformer( all words so far ) )</div>
+        <p>Counting fails for sentences never seen before. An LLM instead uses a huge neural network that gives every word in its vocabulary a score, turned into chances by softmax, as in the neural network lab.</p></div>
+      <div class="mcard"><h3><span class="k">4</span>How it learns: guess the hidden word</h3>
+        <div class="eq"><i>L</i> = − log <i>P</i>( the real next word )</div>
+        <p>Show it real text, hide the next word, and penalise it when it gave the true word a low chance. Gradient descent on trillions of words. Inside, "attention" lets each word weigh how much every earlier word matters.</p></div>
     </div>
   </div>
   <div class="more"><h2>Try this</h2><ol class="tries">
@@ -966,6 +1100,10 @@ function rgFull(){
   $('rgPred').textContent=fmtL(rgPredict(ask));$('rgPredLab').textContent=`Guess for a ${ask.toLocaleString()} sq ft flat`;
   $('oSlope').textContent=`₹${Math.round(RG.slope*100).toLocaleString()} per sq ft`;$('oBase').textContent=fmtL(RG.base);$('oAsk').textContent=`${ask.toLocaleString()} sq ft`;
   $('rgSlope').value=Math.round(RG.slope);$('rgBase').value=Math.round(RG.base);
+  const bL=RG.base,sgn=bL<0?'−':'+';
+  $('rgEqLive').textContent=`Your line now: price = ₹${Math.round(RG.slope*100).toLocaleString()} × size ${sgn} ₹${Math.abs(bL).toFixed(1)} lakh`;
+  let mse=NaN;if(RG.pts.length){mse=0;for(const p of RG.pts)mse+=(rgPredict(p[0])-p[1])**2;mse/=RG.pts.length}
+  $('rgMseLive').textContent=Number.isFinite(mse)?`Loss right now: ${Math.round(mse).toLocaleString()} (lakh²). Train to make it smaller.`:'Add some flats to see the loss.';
 }
 function rgCoachSet(m){$('rgCoach').textContent=m}
 // gradient descent in scaled space
