@@ -19,7 +19,8 @@ By Prof. Kunal Korgaonkar and Devadripta Jadhav (PhD scholar)
   - How does an LLM write?
 - **Cheatsheet.** What AI can do with data, and the main model families in simple words.
 - **Test yourself.** A short quiz: read a problem, pick the AI you would start with.
+- **Workshop quiz.** Numbered Before and After quizzes for each of the 4 workshop parts, opened in Poll Everywhere.
 
 ## Running it
 
-It is a single file, `index.html`. Open it in any modern browser, no install or internet needed (fonts load from Google Fonts when online). Nothing is sent anywhere; everything runs in the browser.
+It is a single file, `index.html`. Open it in any modern browser, no install or internet needed (fonts load from Google Fonts when online). Nothing is sent anywhere; everything runs in the browser, except the workshop quizzes, which open in Poll Everywhere.
