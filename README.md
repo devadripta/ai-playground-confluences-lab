@@ -17,6 +17,7 @@ By Prof. Kunal Korgaonkar and Devadripta Jadhav (PhD scholar)
   - How does AI find groups?
   - How does a CNN see a picture? (including a full layer-by-layer CNN view)
   - How does an LLM write?
+  - The neural network, decision tree, predict-a-number and find-groups labs have a **Number of dots** slider, so you can start with a few examples and add more.
 - **Cheatsheet.** What AI can do with data, and the main model families in simple words.
 - **Test yourself.** A short quiz: read a problem, pick the AI you would start with.
 - **Workshop quiz.** Numbered Before and After quizzes for each of the 4 workshop parts, opened in Poll Everywhere.

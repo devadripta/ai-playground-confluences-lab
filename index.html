@@ -298,6 +298,9 @@ body{font-weight:500;line-height:1.6}
     </div>
     <div class="panel">
       <div class="group"><h3>1. Pick a pattern, or draw your own</h3><div class="row" id="nnPresets"></div></div>
+      <div class="group"><label class="sl">Number of dots <output id="nnNOut"></output>
+        <input type="range" id="nnN" min="2" max="240" data-max="240" step="1">
+        <small>Start with a few dots, then slide right to give it more examples.</small></label></div>
       <div class="group"><h3>Colour for new dots</h3><div class="row" id="nnTools"></div></div>
       <div class="group"><h3>2. Let it learn</h3><div class="row">
         <button class="go" id="nnTrain" type="button">Train</button>
@@ -392,6 +395,9 @@ body{font-weight:500;line-height:1.6}
       <div class="group"><label class="sl">How many questions deep <output id="oDepth">2</output>
         <input type="range" id="trDepth" min="1" max="7" step="1" value="2">
         <small>1 means a single question. Higher lets the tree split the chart into smaller boxes.</small></label></div>
+      <div class="group"><label class="sl">Number of students <output id="trNOut"></output>
+        <input type="range" id="trN" min="2" max="120" data-max="120" step="1">
+        <small>Start with a few students, then slide right to add more rows to the table.</small></label></div>
       <div class="group"><h3>Click the chart to add a student who</h3><div class="row" id="trTools"></div>
         <div class="row" style="margin-top:8px"><button type="button" id="trNew">New class of students</button></div></div>
       <div class="group"><h3>The table it learns from</h3>
@@ -457,6 +463,9 @@ body{font-weight:500;line-height:1.6}
         <label class="sl">Price for every extra sq ft <output id="oSlope"></output><input type="range" id="rgSlope" min="0" max="150" step="1" value="20"></label>
         <label class="sl">Starting price <output id="oBase"></output><input type="range" id="rgBase" min="-40" max="120" step="1" value="60"></label>
       </div></div>
+      <div class="group"><label class="sl">Number of flats <output id="rgNOut"></output>
+        <input type="range" id="rgN" min="2" max="80" data-max="80" step="1">
+        <small>Start with a few flats, then slide right to add more.</small></label></div>
       <div class="group"><h3>2. Let the computer fit it</h3><div class="row">
         <button class="go" id="rgTrain" type="button">Train</button>
         <button type="button" id="rgNew">New flats</button>
@@ -521,6 +530,9 @@ body{font-weight:500;line-height:1.6}
       <div class="group"><label class="sl">Number of groups (k) <output id="oK">3</output>
         <input type="range" id="kmK" min="2" max="6" step="1" value="3">
         <small>You choose how many groups to look for. The computer finds where they are.</small></label></div>
+      <div class="group"><label class="sl">Number of dots <output id="kmNOut"></output>
+        <input type="range" id="kmN" min="4" max="240" data-max="240" step="1">
+        <small>Start with a few dots, then slide right to add more.</small></label></div>
       <div class="group"><h3>Run it</h3><div class="row">
         <button class="go" id="kmRun" type="button">Run</button>
         <button type="button" id="kmStep">One step</button>
@@ -690,6 +702,10 @@ const $=id=>document.getElementById(id);
 const H=window.claude?.hot;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+// "Number of dots" slider: X.pool holds every point, X.pts shows the first X.n of them
+function dsShow(X,id){X.n=Math.max(0,Math.min(X.n,X.pool.length));X.pts=X.pool.slice(0,X.n);const el=$(id+'N');el.max=Math.max(+el.dataset.max,X.pool.length);el.value=X.n;$(id+'NOut').textContent=X.n}
+function dsLoad(X,id,pool){if(!(X.n>=+$(id+'N').min))X.n=X.def;X.pool=pool;dsShow(X,id)}
+function dsAdd(X,id,p){X.pool.splice(X.n,0,p);X.n++;dsShow(X,id)}
 const rnd=()=>Math.random()*2-1;
 const clamp=(v,a=-0.97,b=0.97)=>Math.max(a,Math.min(b,v));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -851,16 +867,16 @@ function renderQuiz(){
 renderQuiz();
 
 /* ======================= NEURAL NETWORK ======================= */
-const NN={pts:[],tool:0,layers:1,neurons:4,lrI:3,preset:''};
+const NN={pts:[],pool:[],n:140,def:140,tool:0,layers:1,neurons:4,lrI:3,preset:''};
 const NNC=COLS.slice(0,3),NNN=['Orange','Blue','Pink'];
 const LRS=[0.001,0.003,0.01,0.03,0.1,0.3,1,3];
 let net=null,nnRun=false,rounds=0,hist=[],nnFrame=0,lastLoss=NaN,lastAcc=NaN;
 const PRESETS={
-  groups:{name:'Two groups',make(){const a=[];for(let i=0;i<55;i++){a.push([clamp(-.45+gauss()*.18),clamp(.35+gauss()*.18),0]);a.push([clamp(.45+gauss()*.18),clamp(-.35+gauss()*.18),1])}return a}},
-  circle:{name:'Circle',make(){const a=[];for(let i=0;i<70;i++){let r=Math.random()*.42,t=Math.random()*6.283;a.push([r*Math.cos(t),r*Math.sin(t),0]);r=.62+Math.random()*.3;t=Math.random()*6.283;a.push([r*Math.cos(t),r*Math.sin(t),1])}return a}},
-  corners:{name:'Four corners',make(){const a=[];while(a.length<150){const x=rnd()*.95,y=rnd()*.95;if(Math.abs(x)<.08||Math.abs(y)<.08)continue;a.push([x,y,x*y>0?0:1])}return a}},
-  spiral:{name:'Spiral',make(){const a=[];for(let i=0;i<80;i++){const r=i/80*.9+.05,t=1.75*i/80*2*Math.PI;for(const c of[0,1]){const tt=t+c*Math.PI;a.push([clamp(r*Math.cos(tt)+gauss()*.025),clamp(r*Math.sin(tt)+gauss()*.025),c])}}return a}},
-  three:{name:'Three groups',make(){const a=[],cs=[[-.5,.45],[.5,.45],[0,-.5]];for(let i=0;i<45;i++)cs.forEach((c,k)=>a.push([clamp(c[0]+gauss()*.17),clamp(c[1]+gauss()*.17),k]));return a}}
+  groups:{name:'Two groups',make(n){const a=[];for(let i=0;i<n/2;i++){a.push([clamp(-.45+gauss()*.18),clamp(.35+gauss()*.18),0]);a.push([clamp(.45+gauss()*.18),clamp(-.35+gauss()*.18),1])}return a}},
+  circle:{name:'Circle',make(n){const a=[];for(let i=0;i<n/2;i++){let r=Math.random()*.42,t=Math.random()*6.283;a.push([r*Math.cos(t),r*Math.sin(t),0]);r=.62+Math.random()*.3;t=Math.random()*6.283;a.push([r*Math.cos(t),r*Math.sin(t),1])}return a}},
+  corners:{name:'Four corners',make(n){const a=[];while(a.length<n){const x=rnd()*.95,y=rnd()*.95;if(Math.abs(x)<.08||Math.abs(y)<.08)continue;a.push([x,y,x*y>0?0:1])}return a}},
+  spiral:{name:'Spiral',make(n){const a=[],m=Math.ceil(n/2),ord=[...Array(m).keys()];for(let j=m-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ord[j],ord[k]]=[ord[k],ord[j]]}for(const i of ord){const r=i/m*.9+.05,t=1.75*i/m*2*Math.PI;for(const c of[0,1]){const tt=t+c*Math.PI;a.push([clamp(r*Math.cos(tt)+gauss()*.025),clamp(r*Math.sin(tt)+gauss()*.025),c])}}return a}},
+  three:{name:'Three groups',make(n){const a=[],cs=[[-.5,.45],[.5,.45],[0,-.5]];for(let i=0;i<n/3;i++)cs.forEach((c,k)=>a.push([clamp(c[0]+gauss()*.17),clamp(c[1]+gauss()*.17),k]));return a}}
 };
 function build(){
   const sizes=[2];for(let i=0;i<NN.layers;i++)sizes.push(NN.neurons);sizes.push(3);
@@ -983,7 +999,7 @@ function nnSync(){
   document.querySelectorAll('#nnTools button').forEach((b,i)=>{const on=(i===3?-1:i)===NN.tool;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#nnPresets button').forEach(b=>b.classList.toggle('on',b.dataset.k===NN.preset));
 }
-function nnLoad(k){NN.preset=k;NN.pts=PRESETS[k].make();build();nnSetRun(false);nnSync();nnFull()}
+function nnLoad(k){NN.preset=k;dsLoad(NN,'nn',PRESETS[k].make(240));build();nnSetRun(false);nnSync();nnFull()}
 function nnRestart(){build();nnFull()}
 $('nnPresets').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-k="${k}">${p.name}</button>`).join('');
 $('nnPresets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nnLoad(b.dataset.k)});
@@ -992,7 +1008,8 @@ $('nnTools').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('nnTrain').onclick=()=>{if(!Number.isFinite(lastLoss)&&NN.pts.length&&rounds>0)nnRestart();nnSetRun(!nnRun)};
 $('nnStep').onclick=()=>{nnSetRun(false);if(!NN.pts.length)return;trainRound();hist.push(nnEval().loss);nnFull()};
 $('nnReset').onclick=nnRestart;
-$('nnClear').onclick=()=>{NN.pts=[];NN.preset='';nnSetRun(false);nnRestart();nnSync()};
+$('nnN').oninput=e=>{NN.n=+e.target.value;dsShow(NN,'nn');if(!nnRun)nnFull()};
+$('nnClear').onclick=()=>{NN.pool=[];NN.n=0;dsShow(NN,'nn');NN.preset='';nnSetRun(false);nnRestart();nnSync()};
 $('nnLayers').oninput=e=>{NN.layers=+e.target.value;nnSync();nnRestart()};
 $('nnNeurons').oninput=e=>{NN.neurons=+e.target.value;nnSync();nnRestart()};
 $('nnLr').oninput=e=>{NN.lrI=+e.target.value;nnSync();nnCoach()};
@@ -1002,8 +1019,8 @@ function painter(cv,act){let on=false,last=null;
   cv.addEventListener('pointermove',e=>{if(on)last=act(boardPos(cv,e),last,false)??last});
   const stop=()=>{on=false;last=null};cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop)}
 painter(nnCv,(p,last)=>{
-  if(NN.tool<0){const n=NN.pts.length;NN.pts=NN.pts.filter(q=>(q[0]-p[0])**2+(q[1]-p[1])**2>.0036);if(NN.pts.length===n)return}
-  else{if(last&&(last[0]-p[0])**2+(last[1]-p[1])**2<.004)return;NN.pts.push([clamp(p[0]),clamp(p[1]),NN.tool])}
+  if(NN.tool<0){const n=NN.pts.length,keep=NN.pts.filter(q=>(q[0]-p[0])**2+(q[1]-p[1])**2>.0036);if(keep.length===n)return;NN.pool=keep.concat(NN.pool.slice(n));NN.n=keep.length;dsShow(NN,'nn')}
+  else{if(last&&(last[0]-p[0])**2+(last[1]-p[1])**2<.004)return;dsAdd(NN,'nn',[clamp(p[0]),clamp(p[1]),NN.tool])}
   NN.preset='';nnSync();if(!nnRun)nnFull();return p});
 const NNTRIES=[
   {t:'A straight line is enough',d:'Two groups that sit apart. With <b>no hidden layer</b> it draws one straight line between them. Ask: where would you draw it?',s:{p:'groups',l:0,n:4,lr:3}},
@@ -1015,7 +1032,7 @@ const NNTRIES=[
   {t:'Your own pattern',d:'Draw anything: stripes, a smiley, your initials. Can you make a pattern it cannot learn?',s:{p:'',l:2,n:6,lr:4}}];
 $('nnTries').innerHTML=NNTRIES.map((x,i)=>`<li><span class="n">${i+1}</span><div><h3>${x.t}</h3><p>${x.d}</p></div><button type="button" data-i="${i}">Set it up</button></li>`).join('');
 $('nnTries').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=NNTRIES[+b.dataset.i],c=x.s;
-  NN.layers=c.l;NN.neurons=c.n;NN.lrI=c.lr;if(c.p)nnLoad(c.p);else{NN.pts=[];NN.preset='';nnSetRun(false);nnRestart()}
+  NN.layers=c.l;NN.neurons=c.n;NN.lrI=c.lr;if(c.p)nnLoad(c.p);else{NN.pool=[];NN.n=0;dsShow(NN,'nn');NN.preset='';nnSetRun(false);nnRestart()}
   nnSync();nnCv.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
   $('nnCoach').textContent=c.p?`Ready: "${x.t}". Press Train.`:'Board cleared. Pick a colour and click to draw your pattern, then press Train.'});
 new ResizeObserver(()=>{if(net){const e=nnEval();nnDraw(e.wrong);nnDrawNet();nnDrawLoss()}}).observe(nnCv);
@@ -1025,7 +1042,7 @@ views.learn=()=>{nnFull()};
 const TR={pts:[],depth:2,tool:1};
 // pts: [studyHours 0..10, sleepHours 3..10, label 1=pass 0=fail]
 const TRC=['#c8323b','#1f9d55'],TRN=['Failed','Passed'];
-function trMake(){const a=[];for(let i=0;i<60;i++){const s=Math.round(Math.random()*100)/10,sl=Math.round((3.5+Math.random()*6.3)*10)/10;
+function trMake(n){const a=[];for(let i=0;i<n;i++){const s=Math.round(Math.random()*100)/10,sl=Math.round((3.5+Math.random()*6.3)*10)/10;
   let score=s*.75+(sl-3)*.55+gauss()*1.3;a.push([s,sl,score>5.4?1:0])}return a}
 function gini(c){const n=c[0]+c[1];if(!n)return 0;const p=c[1]/n;return 2*p*(1-p)}
 function grow(pts,d){
@@ -1117,17 +1134,18 @@ function trFull(){
   $('trAcc').textContent=TR.pts.length?Math.round(ok/TR.pts.length*100)+'%':'–';$('trLeaves').textContent=q;
   trDrawTree(lay);
   $('trRows').innerHTML=TR.pts.slice(-6).reverse().map((p,i)=>`<tr><td>${TR.pts.length-i}</td><td>${p[0]}</td><td>${p[1]}</td><td style="color:${TRC[p[2]]};font-weight:700">${TRN[p[2]]}</td></tr>`).join('');
-  $('trCount').textContent=`Showing the newest 6 of ${TR.pts.length} students. Each dot on the chart is one row.`;
+  $('trCount').textContent=`${TR.pts.length>6?'Showing the newest 6 of '+TR.pts.length:'Showing all '+TR.pts.length} students. Each dot on the chart is one row.`;
   $('trCoach').textContent=TR.depth===1?`One question splits the class. It gets ${ok} of ${TR.pts.length} right.`:ok===TR.pts.length?`Every student sorted correctly with ${q} questions. Too many questions can mean it learned odd students by heart.`:`${q} questions so far. Circled students are the ones it still gets wrong. Green boxes mean "pass", red boxes mean "fail".`;
 }
 function trSync(){$('trDepth').value=TR.depth;$('oDepth').textContent=TR.depth;document.querySelectorAll('#trTools button').forEach((b,i)=>{b.classList.toggle('on',i===TR.tool);b.setAttribute('aria-pressed',i===TR.tool)})}
 $('trTools').innerHTML=TRN.map((n,i)=>`<button type="button" class="chip"><span class="dot" style="background:${TRC[i]}"></span>${n}</button>`).join('');
 $('trTools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TR.tool=[...b.parentNode.children].indexOf(b);trSync()});
 $('trDepth').oninput=e=>{TR.depth=+e.target.value;trSync();trFull()};
-$('trNew').onclick=()=>{TR.pts=trMake();trFull()};
+$('trNew').onclick=()=>{dsLoad(TR,'tr',trMake(120));trFull()};
+$('trN').oninput=e=>{TR.n=+e.target.value;dsShow(TR,'tr');trFull()};
 trCv.addEventListener('pointerdown',e=>{const f=fit(trCv);if(!f)return;const r=trCv.getBoundingClientRect(),m=trMap(f),px=(e.clientX-r.left)*f.r,py=(e.clientY-r.top)*f.r;
-  const s=Math.round(m.ix(px)*10)/10,sl=Math.round(m.iy(py)*10)/10;if(s<TX[0]||s>TX[1]||sl<TY[0]||sl>TY[1])return;TR.pts.push([s,sl,TR.tool]);trFull()});
-TR.pts=trMake();trSync();
+  const s=Math.round(m.ix(px)*10)/10,sl=Math.round(m.iy(py)*10)/10;if(s<TX[0]||s>TX[1]||sl<TY[0]||sl>TY[1])return;dsAdd(TR,'tr',[s,sl,TR.tool]);trFull()});
+TR.n=TR.def=60;dsLoad(TR,'tr',trMake(120));trSync();
 new ResizeObserver(()=>trFull()).observe(trCv);
 views.tables=trFull;
 
@@ -1135,7 +1153,7 @@ views.tables=trFull;
 const RG={pts:[],slope:20,base:60,steps:0,run:false};
 // pts: [size sqft, price lakh]; model price = base + slope/1000 * size  (slope in lakh per 1000 sq ft => shown as ₹ per sq ft)
 const RX=[300,2300],RY=[0,200];
-function rgMake(){const a=[];for(let i=0;i<28;i++){const s=Math.round((450+Math.random()*1650)/10)*10;a.push([s,Math.round((12+0.062*s+gauss()*9)*10)/10])}return a}
+function rgMake(n){const a=[];for(let i=0;i<n;i++){const s=Math.round((450+Math.random()*1650)/10)*10;a.push([s,Math.round((12+0.062*s+gauss()*9)*10)/10])}return a}
 const rgPredict=s=>RG.base+RG.slope/1000*s;
 const fmtL=v=>`₹${Math.abs(v)>=100?Math.round(v):v.toFixed(1)} lakh`;
 function rgErr(){if(!RG.pts.length)return NaN;let e=0;for(const p of RG.pts)e+=Math.abs(p[1]-rgPredict(p[0]));return e/RG.pts.length}
@@ -1191,17 +1209,18 @@ $('rgTrain').onclick=()=>rgSetRun(!RG.run);
 $('rgSlope').oninput=e=>{rgSetRun(false);RG.slope=+e.target.value;RG.steps=0;rgFull();rgCoachSet(`Your line misses by ${fmtL(rgErr())} on average. Keep moving the sliders to make that smaller.`)};
 $('rgBase').oninput=e=>{rgSetRun(false);RG.base=+e.target.value;RG.steps=0;rgFull();rgCoachSet(`Your line misses by ${fmtL(rgErr())} on average. Keep moving the sliders to make that smaller.`)};
 $('rgAsk').oninput=()=>rgFull();
-$('rgNew').onclick=()=>{rgSetRun(false);RG.pts=rgMake();RG.slope=20;RG.base=60;RG.steps=0;rgFull();rgCoachSet('New flats. Try fitting the line yourself first.')};
-$('rgClear').onclick=()=>{rgSetRun(false);RG.pts=[];RG.steps=0;rgFull();rgCoachSet('Click the chart to add flats, then press Train.')};
+$('rgNew').onclick=()=>{rgSetRun(false);dsLoad(RG,'rg',rgMake(80));RG.slope=20;RG.base=60;RG.steps=0;rgFull();rgCoachSet('New flats. Try fitting the line yourself first.')};
+$('rgClear').onclick=()=>{rgSetRun(false);RG.pool=[];RG.n=0;dsShow(RG,'rg');RG.steps=0;rgFull();rgCoachSet('Click the chart to add flats, then press Train.')};
 rgCv.addEventListener('pointerdown',e=>{const f=fit(rgCv);if(!f)return;const r=rgCv.getBoundingClientRect(),m=rgMap(f),s=Math.round(m.ix((e.clientX-r.left)*f.r)/10)*10,p=Math.round(m.iy((e.clientY-r.top)*f.r)*10)/10;
-  if(s<RX[0]||s>RX[1]||p<RY[0]||p>RY[1])return;RG.pts.push([s,p]);RG.steps=0;rgFull();rgCoachSet(`Added a ${s.toLocaleString()} sq ft flat at ${fmtL(p)}. Press Train to refit the line.`)});
-RG.pts=rgMake();
+  if(s<RX[0]||s>RX[1]||p<RY[0]||p>RY[1])return;dsAdd(RG,'rg',[s,p]);RG.steps=0;rgFull();rgCoachSet(`Added a ${s.toLocaleString()} sq ft flat at ${fmtL(p)}. Press Train to refit the line.`)});
+RG.n=RG.def=28;dsLoad(RG,'rg',rgMake(80));
+$('rgN').oninput=e=>{RG.n=+e.target.value;dsShow(RG,'rg');RG.steps=0;rgFull();rgCoachSet(`${RG.n} flats. Your line misses by ${fmtL(rgErr())} on average.`)};
 new ResizeObserver(()=>rgFull()).observe(rgCv);
 views.numbers=()=>{rgFull();if(!$('rgCoach').textContent)rgCoachSet('Move the two sliders to draw the line that best fits the flats. Then press Train and let the computer try.')};
 
 /* ======================= K-MEANS ======================= */
 const KM={pts:[],k:3,cent:[],asg:[],steps:0,phase:0,run:false,moved:NaN};
-function kmMake(){const a=[],cs=[[-.5,.5],[.5,.55],[-.45,-.45],[.5,-.4]];for(const c of cs){const s=.12+Math.random()*.08;for(let i=0;i<35;i++)a.push([clamp(c[0]+gauss()*s),clamp(c[1]+gauss()*s)])}return a}
+function kmMake(n){const a=[],cs=[[-.5,.5],[.5,.55],[-.45,-.45],[.5,-.4]],sd=cs.map(()=>.12+Math.random()*.08);for(let i=0;i<n/4;i++)cs.forEach((c,k)=>a.push([clamp(c[0]+gauss()*sd[k]),clamp(c[1]+gauss()*sd[k])]));return a}
 function kmDrop(){KM.cent=Array.from({length:KM.k},()=>[rnd()*.85,rnd()*.85]);KM.asg=KM.pts.map(()=>-1);KM.steps=0;KM.phase=0;KM.moved=NaN}
 const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
 function kmAssign(){let mv=0;KM.pts.forEach((p,i)=>{let b=0;for(let c=1;c<KM.cent.length;c++)if(d2(p,KM.cent[c])<d2(p,KM.cent[b]))b=c;if(KM.asg[i]!==b)mv++;KM.asg[i]=b});return mv}
@@ -1228,10 +1247,11 @@ function kmTick(){if(!KM.run)return;if(location.hash!=='#groups'){kmSetRun(false
 $('kmRun').onclick=()=>kmSetRun(!KM.run);
 $('kmStep').onclick=()=>{kmSetRun(false);kmStep()};
 $('kmDrop').onclick=()=>{kmSetRun(false);kmDrop();kmFull();$('kmCoach').textContent=`${KM.k} new centres dropped at random spots. Press Run or One step.`};
-$('kmNew').onclick=()=>{kmSetRun(false);KM.pts=kmMake();kmDrop();kmFull();$('kmCoach').textContent='New dots. How many groups do you see? Set k, then press Run.'};
+$('kmNew').onclick=()=>{kmSetRun(false);dsLoad(KM,'km',kmMake(240));kmDrop();kmFull();$('kmCoach').textContent='New dots. How many groups do you see? Set k, then press Run.'};
 $('kmK').oninput=e=>{kmSetRun(false);KM.k=+e.target.value;$('oK').textContent=KM.k;kmDrop();kmFull();$('kmCoach').textContent=`Looking for ${KM.k} groups. Press Run or One step.`};
-kmCv.addEventListener('pointerdown',e=>{const p=boardPos(kmCv,e);KM.pts.push([clamp(p[0]),clamp(p[1])]);KM.asg.push(-1);KM.moved=NaN;kmFull()});
-KM.pts=kmMake();kmDrop();
+kmCv.addEventListener('pointerdown',e=>{const p=boardPos(kmCv,e);dsAdd(KM,'km',[clamp(p[0]),clamp(p[1])]);KM.asg.push(-1);KM.moved=NaN;kmFull()});
+KM.n=KM.def=140;dsLoad(KM,'km',kmMake(240));kmDrop();
+$('kmN').oninput=e=>{kmSetRun(false);KM.n=+e.target.value;dsShow(KM,'km');KM.asg=KM.pts.map(()=>-1);KM.steps=0;KM.phase=0;KM.moved=NaN;kmFull();$('kmCoach').textContent=`${KM.n} dots. Press Run or One step.`};
 new ResizeObserver(()=>kmFull()).observe(kmCv);
 views.groups=()=>{kmFull();if(!$('kmCoach').textContent)$('kmCoach').textContent='The grey dots have no labels. The diamonds are the centres. Press One step to see what k-means does.'};
 
@@ -1484,7 +1504,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',rerender)
 
 function start(d){
   d=d||{};
-  if(d.nn&&Array.isArray(d.nn.pts))Object.assign(NN,d.nn);
+  if(d.nn&&Array.isArray(d.nn.pts)){Object.assign(NN,d.nn);NN.pool=NN.pts.slice();NN.n=NN.pts.length;dsShow(NN,'nn')}
   if(typeof d.text==='string')WD.text=d.text;
   if(Array.isArray(d.words))WD.words=d.words;
   if(d.ctx)WD.ctx=d.ctx;
