@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI playground</title>
-<meta name="claude:search" content="A hands-on AI playground for beginners. Pick a kind of data and a task to see which branch of AI, approach and models fit, then try small labs that run in the browser: a neural network learning to sort dots, a decision tree on a table, a line that predicts a number, k-means finding groups, a CNN filter scanning a drawing and a next-word predictor. Includes a quiz and plain-language explanations for teachers. An introductory machine learning and deep learning classroom tool.">
+<meta name="claude:search" content="A hands-on AI playground for beginners. Pick a kind of data and a task to see which branch of AI, approach and models fit, then try small labs that run in the browser: a neural network learning to sort dots, a decision tree on a table, a line that predicts a number, k-means finding groups, a CNN filter scanning a drawing and a next-word predictor. Includes a quiz, numbered before and after workshop quizzes and plain-language explanations for teachers. An introductory machine learning and deep learning classroom tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -152,6 +152,14 @@ th{font-size:14px;color:var(--slate)}
 .quiz .opts button.right{background:#1f9d55;border-color:#1f9d55;color:#fff}
 .quiz .opts button.wrong{background:#c8323b;border-color:#c8323b;color:#fff}
 .quiz .fb{margin-top:12px;font-size:18px;min-height:1.6em}
+.wsparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:20px}
+.wspart{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;align-content:start}
+.wspart .num{font-size:48px;font-weight:800;line-height:1}
+.wspart .row a,.wspart .row span{flex:1 1 110px;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:10px;font-weight:800;text-decoration:none}
+.wspart .row a{background:var(--ink);color:var(--bg)}
+.wspart .row a.after{background:var(--yel);color:var(--yel-ink)}
+.wspart .row span{border:2px dashed var(--line);color:var(--soft);font-weight:600;font-size:14px}
+.wssteps{margin:14px 0 0;padding-left:22px;max-width:68ch}
 /* tree text */
 .tree{font-size:16px;line-height:1.5;background:var(--panel);border-radius:12px;padding:12px 14px;max-height:320px;overflow:auto}
 .tree div{padding-left:18px;border-left:2px solid var(--line)}
@@ -224,7 +232,16 @@ body{font-weight:500;line-height:1.6}
   <a href="#labs">AI labs: see how it works</a>
   <a href="#cheatsheet">Cheatsheet</a>
   <a href="#quiz">Test yourself</a>
+  <a href="#workshop">Workshop quiz</a>
 </div></nav>
+
+<!-- ================= WORKSHOP QUIZ ================= -->
+<section class="view" id="v-workshop" hidden><div class="wrap">
+  <h2>Workshop quiz</h2>
+  <p class="lead">Open only the quiz your teacher names. Take <b>Before</b> at the start of that part and <b>After</b> at the end. Each one has 4 or 5 quick questions and needs no sign-up.</p>
+  <ol class="wssteps"><li>Tap the button you are told, for example <b>2 Before</b>.</li><li>Answer every question, then come back to this page.</li></ol>
+  <div class="wsparts" id="wsParts"></div>
+</div></section>
 
 <!-- ================= LABS HUB ================= -->
 <section class="view" id="v-labs" hidden><div class="wrap">
@@ -665,7 +682,7 @@ body{font-weight:500;line-height:1.6}
   </ol></div>
 </div></section>
 
-<footer><div class="wrap">AI playground by Confluence Lab, CSIS, BITS Pilani, K K Birla Goa Campus: <a href="https://www.bits-pilani.ac.in/goa/kunal-kishore-korgaonkar/" target="_blank" rel="noopener">Prof. Kunal Korgaonkar</a> and <a href="https://www.linkedin.com/in/devadripta" target="_blank" rel="noopener">Devadripta Jadhav</a> (PhD scholar). Everything here runs inside your browser and nothing is sent anywhere.</div></footer>
+<footer><div class="wrap">AI playground by Confluence Lab, CSIS, BITS Pilani, K K Birla Goa Campus: <a href="https://www.bits-pilani.ac.in/goa/kunal-kishore-korgaonkar/" target="_blank" rel="noopener">Prof. Kunal Korgaonkar</a> and <a href="https://www.linkedin.com/in/devadripta" target="_blank" rel="noopener">Devadripta Jadhav</a> (PhD scholar). Everything here runs inside your browser and nothing is sent anywhere, except the workshop quizzes, which open in Poll Everywhere.</div></footer>
 
 <script>
 {
@@ -1444,8 +1461,15 @@ const LABS=[
 $('labGrid').innerHTML=LABS.map(l=>`<a class="labcard" href="#${l[0]}">${T[l[0]]}<div class="body"><span class="tag">${l[1]}</span><h3>${l[2]}</h3><p>${l[3]}</p><span class="open">Open lab →</span></div></a>`).join('');
 }
 
+/* ======================= WORKSHOP QUIZ ======================= */
+/* Poll Everywhere self-paced links, in order: 1 Before, 1 After, 2 Before, ... 4 After */
+const WS_LINKS=['https://pe.app/response_links/de0487a3-d960-4f22-bbb0-7fdc960134a2/start','https://pe.app/response_links/9cfbcc70-79b9-4288-9bd1-28ec0bb70ee5/start','https://pe.app/response_links/4befaaef-4726-40d6-89ed-da316756d4a3/start','https://pe.app/response_links/ba53a343-1f2f-4c77-a4de-ce449004a120/start','https://pe.app/response_links/e324f436-c6ef-4be2-b2f1-110851f7ccf9/start','https://pe.app/response_links/9b175501-739e-46b9-894e-fbde25925ba9/start','https://pe.app/response_links/523da51c-5d33-45fe-a43f-ae9d8abd5598/start','https://pe.app/response_links/2b405486-f8ea-4a58-8226-b28a2a573326/start'];
+const WS=[['What AI is, data and tasks','Slides 3 to 5'],['Text and images','Slides 6 to 11'],['Video, sound and tables','Slides 12 to 17'],['Choosing the right AI','Slides 18 to 24']];
+const wsBtn=(u,label,cls)=>/^https:\/\//.test(u)?`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>`:`<span>${label}: link coming</span>`;
+$('wsParts').innerHTML=WS.map((p,i)=>`<div class="wspart"><div class="num">${i+1}</div><h3>${p[0]}</h3><p class="cap">${p[1]}</p><div class="row">${wsBtn(WS_LINKS[2*i],`${i+1} Before`,'')}${wsBtn(WS_LINKS[2*i+1],`${i+1} After`,'after')}</div></div>`).join('');
+
 /* ======================= ROUTING & BOOT ======================= */
-const ROUTES=['finder','labs','cheatsheet','quiz','learn','tables','numbers','groups','images','words'];
+const ROUTES=['finder','labs','cheatsheet','quiz','workshop','learn','tables','numbers','groups','images','words'];
 const LABKEYS=['learn','tables','numbers','groups','images','words'];
 function route(){const h=location.hash.slice(1),r=ROUTES.includes(h)?h:'finder',nk=LABKEYS.includes(r)?'labs':r;
   ROUTES.forEach(x=>{$('v-'+x).hidden=x!==r});
